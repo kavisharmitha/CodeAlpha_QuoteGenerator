@@ -1,0 +1,655 @@
+!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Luminary — Quote Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Outfit:wght@200;300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --bg1:#03010a;
+  --bg2:#0a0318;
+  --accent:#a78bfa;
+  --accent2:#f472b6;
+  --accent3:#38bdf8;
+  --gold:#fbbf24;
+  --text:#f1eeff;
+  --muted:#7c6fa0;
+  --card-bg:rgba(255,255,255,0.03);
+  --card-border:rgba(167,139,250,0.15);
+}
+
+html{height:100%;}
+
+body{
+  background:var(--bg1);
+  color:var(--text);
+  font-family:'Outfit',sans-serif;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:1.5rem;
+  overflow:hidden;
+  cursor:none;
+}
+
+/* ── Custom cursor ── */
+#cursor{
+  position:fixed;width:12px;height:12px;
+  background:var(--accent);border-radius:50%;
+  pointer-events:none;z-index:9999;
+  transition:transform 0.15s ease,opacity 0.15s;
+  mix-blend-mode:screen;
+}
+#cursor-ring{
+  position:fixed;width:36px;height:36px;
+  border:1px solid rgba(167,139,250,0.5);
+  border-radius:50%;pointer-events:none;z-index:9998;
+  transition:transform 0.35s cubic-bezier(.17,.67,.35,1.2),opacity 0.35s;
+}
+
+/* ── Animated background ── */
+.bg-canvas{
+  position:fixed;inset:0;z-index:0;overflow:hidden;
+}
+.orb{
+  position:absolute;border-radius:50%;filter:blur(80px);
+  animation:float linear infinite;opacity:0;
+}
+.orb1{width:600px;height:600px;background:radial-gradient(circle,rgba(167,139,250,0.18),transparent 70%);top:-10%;left:-10%;animation-duration:20s;animation-delay:0s;}
+.orb2{width:500px;height:500px;background:radial-gradient(circle,rgba(244,114,182,0.12),transparent 70%);bottom:-5%;right:-5%;animation-duration:25s;animation-delay:-8s;}
+.orb3{width:400px;height:400px;background:radial-gradient(circle,rgba(56,189,248,0.10),transparent 70%);top:40%;left:50%;animation-duration:18s;animation-delay:-4s;}
+
+@keyframes float{
+  0%{opacity:0;transform:translate(0,0) scale(1);}
+  10%{opacity:1;}
+  50%{transform:translate(30px,-40px) scale(1.08);}
+  90%{opacity:1;}
+  100%{opacity:0;transform:translate(0,0) scale(1);}
+}
+
+/* Star particles */
+.stars{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twinkle ease-in-out infinite;}
+@keyframes twinkle{0%,100%{opacity:0.1;}50%{opacity:0.7;}}
+
+/* ── Layout ── */
+.wrapper{
+  position:relative;z-index:2;
+  width:100%;max-width:720px;
+  display:flex;flex-direction:column;
+  align-items:center;gap:0;
+}
+
+/* ── Header ── */
+.header{
+  text-align:center;margin-bottom:2.5rem;
+  animation:slideDown 0.9s cubic-bezier(.16,1,.3,1) both;
+}
+.header .eyebrow{
+  font-size:0.65rem;letter-spacing:0.35em;text-transform:uppercase;
+  color:var(--accent);font-weight:400;margin-bottom:0.6rem;
+  display:flex;align-items:center;justify-content:center;gap:0.7rem;
+}
+.header .eyebrow::before,.header .eyebrow::after{
+  content:'';flex:1;max-width:40px;height:1px;
+  background:linear-gradient(to right,transparent,var(--accent));
+}
+.header .eyebrow::after{background:linear-gradient(to left,transparent,var(--accent));}
+.header h1{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(2rem,5vw,3.2rem);
+  font-weight:300;letter-spacing:0.04em;
+  background:linear-gradient(135deg,#f1eeff 30%,var(--accent) 70%,var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  line-height:1.1;
+}
+
+/* ── Card ── */
+.card{
+  width:100%;
+  background:var(--card-bg);
+  border:1px solid var(--card-border);
+  border-radius:24px;
+  padding:3rem 3rem 2.5rem;
+  position:relative;
+  overflow:hidden;
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  box-shadow:0 0 0 1px rgba(167,139,250,0.05),0 32px 64px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.07);
+  animation:slideUp 0.9s cubic-bezier(.16,1,.3,1) 0.15s both;
+  transition:box-shadow 0.4s ease;
+}
+.card:hover{
+  box-shadow:0 0 0 1px rgba(167,139,250,0.12),0 40px 80px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.1),0 0 60px rgba(167,139,250,0.07);
+}
+
+/* shimmer line at top */
+.card::before{
+  content:'';position:absolute;top:0;left:10%;right:10%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent),var(--accent2),var(--accent3),transparent);
+  opacity:0.6;
+}
+
+/* category tag */
+.category-tag{
+  display:inline-flex;align-items:center;gap:0.4rem;
+  font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--accent);background:rgba(167,139,250,0.1);
+  border:1px solid rgba(167,139,250,0.2);
+  border-radius:100px;padding:0.3rem 0.85rem;
+  margin-bottom:1.8rem;font-weight:400;
+  transition:all 0.3s ease;
+}
+.category-tag .dot{
+  width:5px;height:5px;background:var(--accent);border-radius:50%;
+  animation:pulse-dot 2s ease infinite;
+}
+@keyframes pulse-dot{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.5);opacity:0.5;}}
+
+/* big quote mark */
+.big-quote{
+  font-family:'Cormorant Garamond',serif;
+  font-size:8rem;line-height:0.6;
+  color:var(--accent);opacity:0.12;
+  position:absolute;top:1.5rem;left:2rem;
+  pointer-events:none;user-select:none;font-weight:600;
+  transition:opacity 0.3s;
+}
+.card:hover .big-quote{opacity:0.2;}
+
+/* quote text */
+#quote-text{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(1.3rem,2.8vw,1.65rem);
+  font-style:italic;font-weight:300;
+  line-height:1.8;color:var(--text);
+  position:relative;z-index:1;
+  transition:opacity 0.45s ease,transform 0.45s ease;
+  min-height:90px;display:flex;align-items:center;
+}
+#quote-text.out{opacity:0;transform:translateY(12px) scale(0.98);}
+
+/* divider */
+.card-divider{
+  display:flex;align-items:center;gap:1rem;
+  margin:1.6rem 0 1.2rem;
+}
+.card-divider::before,.card-divider::after{
+  content:'';flex:1;height:1px;
+  background:linear-gradient(to right,transparent,rgba(167,139,250,0.25),transparent);
+}
+.card-divider .diamond{
+  width:6px;height:6px;background:var(--accent);
+  transform:rotate(45deg);opacity:0.7;
+  transition:transform 0.5s ease;
+}
+.card:hover .card-divider .diamond{transform:rotate(225deg);}
+
+/* author */
+#quote-author{
+  font-size:0.8rem;letter-spacing:0.18em;text-transform:uppercase;
+  color:var(--accent);font-weight:500;
+  transition:opacity 0.45s ease;
+}
+#quote-author.out{opacity:0;}
+
+/* progress bar */
+.progress-bar{
+  position:absolute;bottom:0;left:0;height:2px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));
+  border-radius:0 0 24px 24px;
+  transition:width 0.1s linear;
+  opacity:0.7;
+}
+
+/* ── Reaction bar ── */
+.reactions{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:1.8rem;padding-top:1.4rem;
+  border-top:1px solid rgba(167,139,250,0.08);
+  animation:slideUp 0.9s cubic-bezier(.16,1,.3,1) 0.25s both;
+}
+.reaction-btns{display:flex;gap:0.5rem;}
+.react-btn{
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.07);
+  color:var(--muted);border-radius:100px;
+  padding:0.45rem 0.9rem;font-size:0.8rem;
+  font-family:'Outfit',sans-serif;
+  cursor:none;transition:all 0.25s ease;
+  display:flex;align-items:center;gap:0.4rem;
+}
+.react-btn:hover{background:rgba(167,139,250,0.12);border-color:rgba(167,139,250,0.3);color:var(--accent);transform:translateY(-2px);}
+.react-btn.active{background:rgba(167,139,250,0.18);border-color:var(--accent);color:var(--accent);}
+.react-btn.liked{background:rgba(244,114,182,0.12);border-color:rgba(244,114,182,0.4);color:var(--accent2);}
+.react-btn .count{font-size:0.7rem;opacity:0.7;}
+
+.share-btns{display:flex;gap:0.5rem;}
+.icon-btn{
+  width:36px;height:36px;border-radius:50%;
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.07);
+  color:var(--muted);display:flex;align-items:center;justify-content:center;
+  cursor:none;transition:all 0.25s ease;font-size:0.9rem;
+}
+.icon-btn:hover{background:rgba(167,139,250,0.12);border-color:rgba(167,139,250,0.3);color:var(--accent);transform:translateY(-2px) rotate(5deg);}
+
+/* ── Category filter pills ── */
+.filters{
+  display:flex;flex-wrap:wrap;gap:0.5rem;justify-content:center;
+  margin-bottom:1.8rem;
+  animation:slideDown 0.9s cubic-bezier(.16,1,.3,1) 0.05s both;
+}
+.filter-pill{
+  font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;
+  padding:0.35rem 1rem;border-radius:100px;
+  border:1px solid rgba(255,255,255,0.1);
+  background:rgba(255,255,255,0.03);
+  color:var(--muted);cursor:none;
+  transition:all 0.25s ease;font-family:'Outfit',sans-serif;font-weight:400;
+}
+.filter-pill:hover{border-color:rgba(167,139,250,0.4);color:var(--accent);}
+.filter-pill.active{background:rgba(167,139,250,0.15);border-color:var(--accent);color:var(--accent);}
+
+/* ── Main button ── */
+.actions{
+  display:flex;gap:0.9rem;align-items:center;justify-content:center;
+  margin-top:1.8rem;flex-wrap:wrap;
+  animation:slideUp 0.9s cubic-bezier(.16,1,.3,1) 0.3s both;
+}
+
+.btn-new{
+  position:relative;overflow:hidden;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;border:none;border-radius:100px;
+  padding:0.85rem 2.4rem;
+  font-family:'Outfit',sans-serif;font-size:0.82rem;
+  letter-spacing:0.12em;text-transform:uppercase;font-weight:500;
+  cursor:none;transition:all 0.3s ease;
+  box-shadow:0 8px 32px rgba(167,139,250,0.3);
+}
+.btn-new::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--accent2),var(--accent3));
+  opacity:0;transition:opacity 0.3s;
+}
+.btn-new:hover{transform:translateY(-3px);box-shadow:0 16px 48px rgba(167,139,250,0.45);}
+.btn-new:hover::after{opacity:1;}
+.btn-new span{position:relative;z-index:1;}
+.btn-new:active{transform:translateY(0);}
+
+.btn-auto{
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.12);
+  color:var(--muted);border-radius:100px;
+  padding:0.85rem 1.6rem;
+  font-family:'Outfit',sans-serif;font-size:0.78rem;
+  letter-spacing:0.1em;text-transform:uppercase;
+  cursor:none;transition:all 0.3s ease;
+}
+.btn-auto:hover{background:rgba(167,139,250,0.08);border-color:rgba(167,139,250,0.3);color:var(--accent);}
+.btn-auto.on{background:rgba(167,139,250,0.12);border-color:var(--accent);color:var(--accent);}
+
+/* ── Counter ── */
+.counter{
+  text-align:center;margin-top:1.4rem;
+  font-size:0.68rem;letter-spacing:0.15em;text-transform:uppercase;
+  color:var(--muted);
+  animation:slideUp 0.9s cubic-bezier(.16,1,.3,1) 0.4s both;
+}
+.counter span{color:var(--accent);}
+
+/* ── Toast ── */
+.toast{
+  position:fixed;bottom:2rem;left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:rgba(167,139,250,0.15);
+  backdrop-filter:blur(16px);
+  border:1px solid rgba(167,139,250,0.3);
+  color:var(--accent);
+  padding:0.65rem 1.6rem;border-radius:100px;
+  font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;
+  opacity:0;pointer-events:none;
+  transition:all 0.4s cubic-bezier(.16,1,.3,1);
+  z-index:100;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ── Flip card burst ── */
+@keyframes burst{
+  0%{transform:scale(1);}
+  30%{transform:scale(1.02);}
+  60%{transform:scale(0.99);}
+  100%{transform:scale(1);}
+}
+.card.burst{animation:burst 0.5s ease;}
+
+/* ── Slide animations ── */
+@keyframes slideDown{from{opacity:0;transform:translateY(-24px);}to{opacity:1;transform:translateY(0);}}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── Favorite indicator ── */
+#fav-count{transition:all 0.3s;}
+
+/* ── Keyboard hint ── */
+.kb-hint{
+  position:fixed;bottom:1.2rem;right:1.5rem;
+  font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;
+  color:rgba(124,111,160,0.5);z-index:5;
+  animation:slideUp 1s ease 1s both;
+}
+.kb-hint kbd{
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:4px;padding:0.15rem 0.4rem;
+  font-family:'Outfit',sans-serif;font-size:0.6rem;
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<div class="bg-canvas">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+  <canvas class="stars" id="stars"></canvas>
+</div>
+
+<div class="wrapper">
+  <div class="header">
+    <p class="eyebrow">✦ Daily Wisdom</p>
+    <h1>Luminary Quotes</h1>
+  </div>
+
+  <!-- Category filters -->
+  <div class="filters" id="filters">
+    <button class="filter-pill active" data-cat="all">All</button>
+    <button class="filter-pill" data-cat="wisdom">Wisdom</button>
+    <button class="filter-pill" data-cat="courage">Courage</button>
+    <button class="filter-pill" data-cat="life">Life</button>
+    <button class="filter-pill" data-cat="success">Success</button>
+    <button class="filter-pill" data-cat="creativity">Creativity</button>
+  </div>
+
+  <!-- Main card -->
+  <div class="card" id="card">
+    <div class="big-quote">"</div>
+    <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+
+    <div class="category-tag" id="cat-tag">
+      <span class="dot"></span>
+      <span id="cat-label">Wisdom</span>
+    </div>
+
+    <p id="quote-text"></p>
+
+    <div class="card-divider"><div class="diamond"></div></div>
+    <p id="quote-author"></p>
+
+    <!-- Reactions -->
+    <div class="reactions">
+      <div class="reaction-btns">
+        <button class="react-btn" id="like-btn" onclick="toggleLike()">
+          <span id="like-icon">♡</span>
+          <span class="count" id="fav-count">0</span>
+        </button>
+        <button class="react-btn" onclick="shareQuote('twitter')">𝕏 Share</button>
+      </div>
+      <div class="share-btns">
+        <button class="icon-btn" onclick="copyQuote()" title="Copy">⎘</button>
+        <button class="icon-btn" onclick="downloadCard()" title="Save image">↓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="actions">
+    <button class="btn-new" onclick="newQuote()"><span>✦ New Quote</span></button>
+    <button class="btn-auto" id="auto-btn" onclick="toggleAuto()">Auto ▷</button>
+  </div>
+
+  <p class="counter">Quote <span id="count-current">1</span> of <span id="count-total">—</span> · <span id="count-likes">0</span> liked</p>
+</div>
+
+<div class="toast" id="toast"></div>
+<p class="kb-hint"><kbd>Space</kbd> next · <kbd>L</kbd> like · <kbd>C</kbd> copy</p>
+
+<script>
+/* ── Data ── */
+const quotes = [
+  {text:"The only way to do great work is to love what you do.",author:"Steve Jobs",cat:"success"},
+  {text:"In the middle of every difficulty lies opportunity.",author:"Albert Einstein",cat:"wisdom"},
+  {text:"It does not matter how slowly you go as long as you do not stop.",author:"Confucius",cat:"wisdom"},
+  {text:"Life is what happens when you're busy making other plans.",author:"John Lennon",cat:"life"},
+  {text:"The future belongs to those who believe in the beauty of their dreams.",author:"Eleanor Roosevelt",cat:"courage"},
+  {text:"Strive not to be a success, but rather to be of value.",author:"Albert Einstein",cat:"success"},
+  {text:"You miss 100% of the shots you don't take.",author:"Wayne Gretzky",cat:"courage"},
+  {text:"Whether you think you can or think you can't, you're right.",author:"Henry Ford",cat:"success"},
+  {text:"The best time to plant a tree was 20 years ago. The second best time is now.",author:"Chinese Proverb",cat:"wisdom"},
+  {text:"An unexamined life is not worth living.",author:"Socrates",cat:"life"},
+  {text:"Spread love everywhere you go. Let no one ever come to you without leaving happier.",author:"Mother Teresa",cat:"life"},
+  {text:"Do not go where the path may lead; go instead where there is no path and leave a trail.",author:"Ralph Waldo Emerson",cat:"courage"},
+  {text:"The greatest glory in living lies not in never falling, but in rising every time we fall.",author:"Nelson Mandela",cat:"courage"},
+  {text:"Life is either a daring adventure or nothing at all.",author:"Helen Keller",cat:"life"},
+  {text:"Imagination is more important than knowledge.",author:"Albert Einstein",cat:"creativity"},
+  {text:"Creativity is intelligence having fun.",author:"Albert Einstein",cat:"creativity"},
+  {text:"You can't use up creativity. The more you use, the more you have.",author:"Maya Angelou",cat:"creativity"},
+  {text:"The secret of getting ahead is getting started.",author:"Mark Twain",cat:"success"},
+  {text:"Don't watch the clock; do what it does. Keep going.",author:"Sam Levenson",cat:"success"},
+  {text:"Everything you've ever wanted is on the other side of fear.",author:"George Addair",cat:"courage"},
+  {text:"Happiness is not something ready made. It comes from your own actions.",author:"Dalai Lama",cat:"wisdom"},
+  {text:"The mind is everything. What you think you become.",author:"Buddha",cat:"wisdom"},
+  {text:"In the end, we will remember not the words of our enemies, but the silence of our friends.",author:"Martin Luther King Jr.",cat:"life"},
+  {text:"Be yourself; everyone else is already taken.",author:"Oscar Wilde",cat:"life"},
+  {text:"To handle yourself, use your head; to handle others, use your heart.",author:"Eleanor Roosevelt",cat:"wisdom"},
+];
+
+/* ── State ── */
+let activeFilter='all', lastIdx=-1, liked=new Set(), autoTimer=null, totalShown=0, autoOn=false;
+let progressInterval=null, progressVal=0;
+
+function filtered(){return activeFilter==='all'?quotes:quotes.filter(q=>q.cat===activeFilter);}
+
+/* ── Stars canvas ── */
+(function(){
+  const c=document.getElementById('stars'),ctx=c.getContext('2d');
+  function resize(){c.width=window.innerWidth;c.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+  const stars=Array.from({length:120},()=>({
+    x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,
+    r:Math.random()*1.2+0.3,d:Math.random()*3000+2000
+  }));
+  let t=0;
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    stars.forEach(s=>{
+      const a=0.1+0.6*Math.abs(Math.sin(t/s.d));
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,255,255,${a})`;ctx.fill();
+    });
+    t+=16;requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── Cursor ── */
+const cur=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;
+  cur.style.left=(mx-6)+'px';cur.style.top=(my-6)+'px';
+});
+(function animRing(){
+  rx+=(mx-rx-18)*0.12;ry+=(my-ry-18)*0.12;
+  ring.style.left=rx+'px';ring.style.top=ry+'px';
+  requestAnimationFrame(animRing);
+})();
+document.addEventListener('mousedown',()=>{cur.style.transform='scale(1.8)';ring.style.transform='scale(0.6)';});
+document.addEventListener('mouseup',()=>{cur.style.transform='scale(1)';ring.style.transform='scale(1)';});
+
+/* ── Core logic ── */
+function newQuote(){
+  const pool=filtered();
+  if(!pool.length)return;
+  let idx;do{idx=Math.floor(Math.random()*pool.length);}while(idx===lastIdx&&pool.length>1);
+  lastIdx=idx;totalShown++;
+
+  const qt=document.getElementById('quote-text');
+  const qa=document.getElementById('quote-author');
+  const cl=document.getElementById('cat-label');
+  const ct=document.getElementById('cat-tag');
+
+  qt.classList.add('out');qa.classList.add('out');
+
+  // burst card
+  const card=document.getElementById('card');
+  card.classList.remove('burst');void card.offsetWidth;card.classList.add('burst');
+
+  setTimeout(()=>{
+    const q=pool[idx];
+    qt.textContent=q.text;
+    qa.textContent='— '+q.author;
+    cl.textContent=q.cat.charAt(0).toUpperCase()+q.cat.slice(1);
+
+    // colour tag by category
+    const cols={wisdom:'#a78bfa',courage:'#f472b6',life:'#38bdf8',success:'#fbbf24',creativity:'#34d399'};
+    const c=cols[q.cat]||'#a78bfa';
+    ct.style.color=c;ct.style.borderColor=c+'44';ct.style.background=c+'18';
+    ct.querySelector('.dot').style.background=c;
+
+    qt.classList.remove('out');qa.classList.remove('out');
+    document.getElementById('count-current').textContent=totalShown;
+    document.getElementById('count-total').textContent=pool.length;
+    resetProgress();
+  },420);
+}
+
+/* ── Progress bar (used in auto mode) ── */
+function resetProgress(){
+  clearInterval(progressInterval);
+  const pb=document.getElementById('progress-bar');
+  progressVal=0;pb.style.width='0%';pb.style.opacity=autoOn?'0.7':'0';
+  if(autoOn){
+    progressInterval=setInterval(()=>{
+      progressVal+=100/50;// 5s / 100ms
+      pb.style.width=Math.min(progressVal,100)+'%';
+    },100);
+  }
+}
+
+/* ── Auto mode ── */
+function toggleAuto(){
+  autoOn=!autoOn;
+  const btn=document.getElementById('auto-btn');
+  btn.textContent=autoOn?'Auto ◼':'Auto ▷';
+  btn.classList.toggle('on',autoOn);
+  if(autoOn){autoTimer=setInterval(newQuote,5000);resetProgress();}
+  else{clearInterval(autoTimer);resetProgress();}
+  showToast(autoOn?'Auto-play ON':'Auto-play OFF');
+}
+
+/* ── Like ── */
+function toggleLike(){
+  const pool=filtered();
+  if(!pool.length)return;
+  const idx=lastIdx<0?0:lastIdx;
+  const key=pool[idx].text;
+  const btn=document.getElementById('like-btn');
+  const icon=document.getElementById('like-icon');
+  if(liked.has(key)){liked.delete(key);btn.classList.remove('liked');icon.textContent='♡';}
+  else{liked.add(key);btn.classList.add('liked');icon.textContent='♥';
+    // burst heart particles
+    spawnHearts();
+  }
+  document.getElementById('fav-count').textContent=liked.size;
+  document.getElementById('count-likes').textContent=liked.size;
+}
+
+function spawnHearts(){
+  const card=document.getElementById('card');
+  for(let i=0;i<8;i++){
+    const h=document.createElement('div');
+    h.textContent='♥';
+    h.style.cssText=`position:absolute;left:${20+Math.random()*60}%;bottom:30%;font-size:${12+Math.random()*14}px;color:var(--accent2);pointer-events:none;z-index:10;opacity:1;transition:all 1.2s ease;`;
+    card.appendChild(h);
+    setTimeout(()=>{h.style.transform=`translateY(-${60+Math.random()*80}px) scale(0) rotate(${-30+Math.random()*60}deg)`;h.style.opacity='0';},20);
+    setTimeout(()=>h.remove(),1300);
+  }
+}
+
+/* ── Copy ── */
+function copyQuote(){
+  const t=document.getElementById('quote-text').textContent;
+  const a=document.getElementById('quote-author').textContent;
+  navigator.clipboard.writeText(`"${t}" ${a}`).then(()=>showToast('Copied to clipboard ✦'));
+}
+
+/* ── Twitter share ── */
+function shareQuote(){
+  const t=document.getElementById('quote-text').textContent;
+  const a=document.getElementById('quote-author').textContent;
+  const url=`https://twitter.com/intent/tweet?text=${encodeURIComponent('"'+t+'" '+a)}`;
+  window.open(url,'_blank');
+}
+
+/* ── Download (simple screenshot via canvas text) ── */
+function downloadCard(){
+  const t=document.getElementById('quote-text').textContent;
+  const a=document.getElementById('quote-author').textContent;
+  const c=document.createElement('canvas');c.width=1200;c.height=630;
+  const ctx=c.getContext('2d');
+  const g=ctx.createLinearGradient(0,0,1200,630);
+  g.addColorStop(0,'#03010a');g.addColorStop(1,'#0a0318');
+  ctx.fillStyle=g;ctx.fillRect(0,0,1200,630);
+  ctx.fillStyle='rgba(167,139,250,0.08)';ctx.beginPath();ctx.arc(0,630,700,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(244,114,182,0.06)';ctx.beginPath();ctx.arc(1200,0,500,0,Math.PI*2);ctx.fill();
+  ctx.font='italic 300 52px Georgia,serif';ctx.fillStyle='rgba(241,238,255,0.95)';
+  ctx.textAlign='center';
+  // word wrap
+  const words=t.split(' ');let line='',lines=[];
+  for(const w of words){const test=line+w+' ';if(ctx.measureText(test).width>900&&line){lines.push(line.trim());line=w+' ';}else line=test;}
+  lines.push(line.trim());
+  const startY=280-(lines.length-1)*40;
+  lines.forEach((l,i)=>ctx.fillText(l,600,startY+i*72));
+  ctx.font='300 22px Arial,sans-serif';ctx.fillStyle='rgba(167,139,250,0.8)';
+  ctx.fillText(a,600,startY+lines.length*72+40);
+  const link=document.createElement('a');link.download='quote.png';link.href=c.toDataURL();link.click();
+  showToast('Image saved ✦');
+}
+
+/* ── Toast ── */
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;
+  t.classList.add('show');clearTimeout(t._t);
+  t._t=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+/* ── Category filters ── */
+document.getElementById('filters').addEventListener('click',e=>{
+  if(!e.target.matches('.filter-pill'))return;
+  document.querySelectorAll('.filter-pill').forEach(p=>p.classList.remove('active'));
+  e.target.classList.add('active');
+  activeFilter=e.target.dataset.cat;
+  lastIdx=-1;newQuote();
+});
+
+/* ── Keyboard shortcuts ── */
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();newQuote();}
+  if(e.key.toLowerCase()==='l')toggleLike();
+  if(e.key.toLowerCase()==='c')copyQuote();
+  if(e.key.toLowerCase()==='a')toggleAuto();
+});
+
+/* ── Init ── */
+newQuote();
+</script>
+</body>
+</html># CodeAlpha_RandomQuizGenerator
